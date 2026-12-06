@@ -1,0 +1,21 @@
+# Build artifacts
+Build/
+Conf/
+.venv*/
+__pycache__/
+*.pyc
+*.pyo
+*.o
+*.obj
+*.bin
+*.elf
+*.fd
+*.img
+*.efi
+*.depex
+*.bak
+*.orig
+
+# Extracted vendor Qualcomm UEFI binaries & generated OEM headers (never committed)
+Binaries/
+Platforms/Xiaomi/houjiPkg/Drivers/HoujiGpuPowerDxe/GpuZapAssets.h

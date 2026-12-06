@@ -1,0 +1,20 @@
+# Xiaomi 14 (houji / SM8650 / pineapple) UEFI & Boot Image Configuration
+# UEFI_FD base is relocated to 0xA2D00000 to avoid stock ramoops_region@0xA7000000.
+
+[boot_shim]
+requires_kernel_header = true
+
+[uefi_fd]
+base = 0xA2D00000
+size = 0x300000
+
+[boot_image_kernel]
+kernel_compression = "gzip"
+append_dtb         = true
+
+[boot_image]
+header_version = 0
+base           = 0x00000000
+kernel_offset  = 0x00008000
+tags_offset    = 0x01e00000
+pagesize       = 4096

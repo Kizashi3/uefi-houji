@@ -1,0 +1,353 @@
+diff --git a/ArmPkg/Library/ArmGenericTimerPhyCounterLib/ArmGenericTimerPhyCounterLib.c b/ArmPkg/Library/ArmGenericTimerPhyCounterLib/ArmGenericTimerPhyCounterLib.c
+--- a/ArmPkg/Library/ArmGenericTimerPhyCounterLib/ArmGenericTimerPhyCounterLib.c	2026-12-07 00:53:37.413091405 +0800
++++ b/ArmPkg/Library/ArmGenericTimerPhyCounterLib/ArmGenericTimerPhyCounterLib.c	2026-12-07 00:53:37.413112525 +0800
+@@ -59,7 +59,14 @@
+   VOID
+   )
+ {
+-  return ArmReadCntFrq ();
++  UINTN Freq;
++
++  Freq = ArmReadCntFrq ();
++  if (!Freq) {
++    Freq = FixedPcdGet64 (PcdTimerFreqOverwrite);
++  }
++
++  return Freq;
+ }
+ 
+ UINTN
+diff --git a/ArmPkg/Library/ArmGenericTimerPhyCounterLib/ArmGenericTimerPhyCounterLib.inf b/ArmPkg/Library/ArmGenericTimerPhyCounterLib/ArmGenericTimerPhyCounterLib.inf
+--- a/ArmPkg/Library/ArmGenericTimerPhyCounterLib/ArmGenericTimerPhyCounterLib.inf	2026-12-07 00:53:37.417719779 +0800
++++ b/ArmPkg/Library/ArmGenericTimerPhyCounterLib/ArmGenericTimerPhyCounterLib.inf	2026-12-07 00:53:37.417743913 +0800
+@@ -22,7 +22,12 @@
+ [Packages]
+   MdePkg/MdePkg.dec
+   ArmPkg/ArmPkg.dec
++  SiliciumPkg/SiliciumPkg.dec
+ 
+ [LibraryClasses]
+   ArmLib
+   BaseLib
++  PcdLib
++
++[FixedPcd]
++  gSiliciumPkgTokenSpaceGuid.PcdTimerFreqOverwrite
+diff --git a/ArmPkg/Library/ArmGenericTimerVirtCounterLib/ArmGenericTimerVirtCounterLib.c b/ArmPkg/Library/ArmGenericTimerVirtCounterLib/ArmGenericTimerVirtCounterLib.c
+--- a/ArmPkg/Library/ArmGenericTimerVirtCounterLib/ArmGenericTimerVirtCounterLib.c	2026-12-07 00:53:37.421578424 +0800
++++ b/ArmPkg/Library/ArmGenericTimerVirtCounterLib/ArmGenericTimerVirtCounterLib.c	2026-12-07 00:53:37.421596728 +0800
+@@ -59,7 +59,14 @@
+   VOID
+   )
+ {
+-  return ArmReadCntFrq ();
++  UINTN Freq;
++
++  Freq = ArmReadCntFrq ();
++  if (!Freq) {
++    Freq = FixedPcdGet64 (PcdTimerFreqOverwrite);
++  }
++
++  return Freq;
+ }
+ 
+ UINTN
+diff --git a/ArmPkg/Library/ArmGenericTimerVirtCounterLib/ArmGenericTimerVirtCounterLib.inf b/ArmPkg/Library/ArmGenericTimerVirtCounterLib/ArmGenericTimerVirtCounterLib.inf
+--- a/ArmPkg/Library/ArmGenericTimerVirtCounterLib/ArmGenericTimerVirtCounterLib.inf	2026-12-07 00:53:37.425388667 +0800
++++ b/ArmPkg/Library/ArmGenericTimerVirtCounterLib/ArmGenericTimerVirtCounterLib.inf	2026-12-07 00:53:37.425408278 +0800
+@@ -22,7 +22,12 @@
+ [Packages]
+   MdePkg/MdePkg.dec
+   ArmPkg/ArmPkg.dec
++  SiliciumPkg/SiliciumPkg.dec
+ 
+ [LibraryClasses]
+   ArmLib
+   BaseLib
++  PcdLib
++
++[FixedPcd]
++  gSiliciumPkgTokenSpaceGuid.PcdTimerFreqOverwrite
+diff --git a/MdeModulePkg/Application/BootManagerMenuApp/BootManagerMenu.c b/MdeModulePkg/Application/BootManagerMenuApp/BootManagerMenu.c
+--- a/MdeModulePkg/Application/BootManagerMenuApp/BootManagerMenu.c	2026-12-07 00:53:37.432375087 +0800
++++ b/MdeModulePkg/Application/BootManagerMenuApp/BootManagerMenu.c	2026-12-07 00:53:37.432409050 +0800
+@@ -6,6 +6,8 @@
+ 
+ **/
+ 
++#include <Library/UefiRuntimeServicesTableLib.h>
++
+ #include "BootManagerMenu.h"
+ 
+ EFI_HII_HANDLE  gStringPackHandle;
+@@ -344,9 +346,9 @@
+   }
+ 
+   //
+-  // Ignore the hidden/inactive boot option.
++  // Ignore "UEFI Misc Device" boot options.
+   //
+-  if (((BootOption->Attributes & LOAD_OPTION_HIDDEN) != 0) || ((BootOption->Attributes & LOAD_OPTION_ACTIVE) == 0)) {
++  if (BootOption->Description != NULL && StrnCmp (BootOption->Description, L"UEFI Misc Device", 16) == 0) {
+     return TRUE;
+   }
+ 
+@@ -379,7 +381,7 @@
+   }
+ 
+   BootMenuData->TitleToken[0] = STRING_TOKEN (STR_BOOT_POPUP_MENU_TITLE_STRING);
+-  BootMenuData->PtrTokens     = AllocateZeroPool (BootOptionCount * sizeof (EFI_STRING_ID));
++  BootMenuData->PtrTokens     = AllocateZeroPool ((BootOptionCount + 2) * sizeof (EFI_STRING_ID));
+   ASSERT (BootMenuData->PtrTokens != NULL);
+ 
+   //
+@@ -399,10 +401,19 @@
+                                             );
+   }
+ 
++  //
++  // Add Power Off Option
++  //
++  BootMenuData->PtrTokens[StrIndex++] = HiiSetString (gStringPackHandle, 0, L"Power Off", NULL);
++
++  //
++  // Add Exit Option
++  //
++  BootMenuData->PtrTokens[StrIndex++] = HiiSetString (gStringPackHandle, 0, L"Exit", NULL);
++
+   BootMenuData->ItemCount    = StrIndex;
+   BootMenuData->HelpToken[0] = STRING_TOKEN (STR_BOOT_POPUP_MENU_HELP1_STRING);
+   BootMenuData->HelpToken[1] = STRING_TOKEN (STR_BOOT_POPUP_MENU_HELP2_STRING);
+-  BootMenuData->HelpToken[2] = STRING_TOKEN (STR_BOOT_POPUP_MENU_HELP3_STRING);
+   InitializeBootMenuScreen (BootMenuData);
+   BootMenuData->SelectItem = 0;
+   return EFI_SUCCESS;
+@@ -468,7 +479,7 @@
+       BootMenuData->ScrollBarControl.LastItem  = WantSelectItem;
+     }
+ 
+-    gST->ConOut->SetAttribute (gST->ConOut, EFI_WHITE | EFI_BACKGROUND_BLUE);
++    gST->ConOut->SetAttribute (gST->ConOut, EFI_WHITE | EFI_BACKGROUND_BLACK);
+     FirstItem   = BootMenuData->ScrollBarControl.FirstItem;
+     LastItem    = BootMenuData->ScrollBarControl.LastItem;
+     TopShadeNum = 0;
+@@ -539,7 +550,7 @@
+   //
+   FirstItem = BootMenuData->ScrollBarControl.FirstItem;
+   if ((WantSelectItem != BootMenuData->SelectItem) && !RePaintItems) {
+-    gST->ConOut->SetAttribute (gST->ConOut, EFI_WHITE | EFI_BACKGROUND_BLUE);
++    gST->ConOut->SetAttribute (gST->ConOut, EFI_WHITE | EFI_BACKGROUND_BLACK);
+     String   = HiiGetString (gStringPackHandle, BootMenuData->PtrTokens[BootMenuData->SelectItem], NULL);
+     PrintCol = StartCol  + 1;
+     PrintRow = StartRow + 3 + BootMenuData->SelectItem - FirstItem;
+@@ -550,7 +561,7 @@
+   //
+   // Print want to select item
+   //
+-  gST->ConOut->SetAttribute (gST->ConOut, EFI_WHITE | EFI_BACKGROUND_BLACK);
++  gST->ConOut->SetAttribute (gST->ConOut, EFI_BLACK | EFI_BACKGROUND_LIGHTGRAY);
+   String   = HiiGetString (gStringPackHandle, BootMenuData->PtrTokens[WantSelectItem], NULL);
+   PrintCol = StartCol  + 1;
+   PrintRow = StartRow + TITLE_TOKEN_COUNT + 2 + WantSelectItem - FirstItem;
+@@ -589,7 +600,7 @@
+   gST->ConOut->ClearScreen (gST->ConOut);
+ 
+   SavedAttribute = gST->ConOut->Mode->Attribute;
+-  gST->ConOut->SetAttribute (gST->ConOut, EFI_WHITE | EFI_BACKGROUND_BLUE);
++  gST->ConOut->SetAttribute (gST->ConOut, EFI_WHITE | EFI_BACKGROUND_BLACK);
+   Width              = BootMenuData->MenuScreen.Width;
+   StartCol           = BootMenuData->MenuScreen.StartCol;
+   StartRow           = BootMenuData->MenuScreen.StartRow;
+@@ -754,6 +765,16 @@
+       break;
+     }
+   }
++
++  // Power Off
++  if (SelectItem == ItemNum) {
++    gRT->ResetSystem (EfiResetShutdown, EFI_SUCCESS, 0, NULL);
++  }
++
++  // Exit
++  if (SelectItem == ItemNum + 1) {
++    gBS->Exit (gImageHandle, EFI_SUCCESS, 0, NULL);
++  }
+ }
+ 
+ /**
+diff --git a/MdeModulePkg/Application/BootManagerMenuApp/BootManagerMenu.h b/MdeModulePkg/Application/BootManagerMenuApp/BootManagerMenu.h
+--- a/MdeModulePkg/Application/BootManagerMenuApp/BootManagerMenu.h	2026-12-07 00:53:37.437519936 +0800
++++ b/MdeModulePkg/Application/BootManagerMenuApp/BootManagerMenu.h	2026-12-07 00:53:37.437619241 +0800
+@@ -22,7 +22,7 @@
+ #include <Protocol/BootLogo.h>
+ 
+ #define TITLE_TOKEN_COUNT  1
+-#define HELP_TOKEN_COUNT   3
++#define HELP_TOKEN_COUNT   2
+ 
+ typedef struct _BOOT_MENU_SCREEN {
+   UINTN    StartCol;
+diff --git a/MdeModulePkg/Bus/Usb/UsbBusDxe/UsbBus.h b/MdeModulePkg/Bus/Usb/UsbBusDxe/UsbBus.h
+--- a/MdeModulePkg/Bus/Usb/UsbBusDxe/UsbBus.h	2026-12-07 00:53:37.441689410 +0800
++++ b/MdeModulePkg/Bus/Usb/UsbBusDxe/UsbBus.h	2026-12-07 00:53:37.441714401 +0800
+@@ -133,10 +133,10 @@
+ #define USB_CLEAR_FEATURE_REQUEST_TIMEOUT  10
+ 
+ //
+-// Bus raises TPL to TPL_NOTIFY to serialize all its operations
++// Bus raises TPL to TPL_CALLBACK to serialize all its operations
+ // to protect shared data structures.
+ //
+-#define  USB_BUS_TPL  TPL_NOTIFY
++#define  USB_BUS_TPL  TPL_CALLBACK
+ 
+ #define  USB_INTERFACE_SIGNATURE  SIGNATURE_32 ('U', 'S', 'B', 'I')
+ #define  USB_BUS_SIGNATURE        SIGNATURE_32 ('U', 'S', 'B', 'B')
+diff --git a/MdeModulePkg/Core/Dxe/Dispatcher/Dispatcher.c b/MdeModulePkg/Core/Dxe/Dispatcher/Dispatcher.c
+--- a/MdeModulePkg/Core/Dxe/Dispatcher/Dispatcher.c	2026-12-07 00:53:37.446451010 +0800
++++ b/MdeModulePkg/Core/Dxe/Dispatcher/Dispatcher.c	2026-12-07 00:53:37.446483557 +0800
+@@ -61,6 +61,34 @@
+ BOOLEAN  gDispatcherRunning = FALSE;
+ 
+ //
++// Keep only the storage-path driver transitions visible on the phone display.
++// These GUIDs are the FFS file GUIDs from the houji Qualcomm driver INF files.
++//
++STATIC CONST EFI_GUID  mHoujiShmBridgeFileGuid = {
++  0x41EBB6A6, 0x2C19, 0x4C02, { 0x84, 0x1D, 0x84, 0x8C, 0xE0, 0x04, 0xA2, 0x82 }
++};
++
++// ShmBridgeProtocol consumed by UFSDxe/RpmbListener. This is a protocol
++// GUID, distinct from the ShmBridgeDxeLA FFS file GUID above.
++STATIC EFI_GUID  mHoujiShmBridgeProtocolGuid = {
++  0x9C1EB71F, 0xDD6C, 0x4ED5, { 0x9F, 0x6A, 0x5C, 0xC0, 0xCA, 0x78, 0x9F, 0x16 }
++};
++
++STATIC CONST EFI_GUID  mHoujiUfsFileGuid = {
++  0x0D35CD8E, 0x97EA, 0x4F9A, { 0x96, 0xAF, 0x0F, 0x0D, 0x89, 0xF7, 0x65, 0x67 }
++};
++
++STATIC
++BOOLEAN
++IsHoujiStorageDriver (
++  IN CONST EFI_GUID  *FileGuid
++  )
++{
++  return CompareGuid (FileGuid, &mHoujiShmBridgeFileGuid) ||
++         CompareGuid (FileGuid, &mHoujiUfsFileGuid);
++}
++
++//
+ // Module globals to manage the FwVol registration notification event
+ //
+ EFI_EVENT  mFwVolEvent;
+@@ -452,7 +480,9 @@
+       // skip the LoadImage
+       //
+       if ((DriverEntry->ImageHandle == NULL) && !DriverEntry->IsFvImage) {
+-        DEBUG ((DEBUG_INFO, "Loading driver %g\n", &DriverEntry->FileName));
++        if (IsHoujiStorageDriver (&DriverEntry->FileName)) {
++          DEBUG ((DEBUG_ERROR, "[STORAGE] LOAD %g\n", &DriverEntry->FileName));
++        }
+         Status = CoreLoadImage (
+                    FALSE,
+                    gDxeCoreImageHandle,
+@@ -466,6 +496,9 @@
+         // Update the driver state to reflect that it's been loaded
+         //
+         if (EFI_ERROR (Status)) {
++          if (IsHoujiStorageDriver (&DriverEntry->FileName)) {
++            DEBUG ((DEBUG_ERROR, "[STORAGE] LOAD_FAIL %g: %r\n", &DriverEntry->FileName, Status));
++          }
+           CoreAcquireDispatcherLock ();
+ 
+           if (Status == EFI_SECURITY_VIOLATION) {
+@@ -517,7 +550,28 @@
+           );
+         ASSERT (DriverEntry->ImageHandle != NULL);
+ 
++        if (IsHoujiStorageDriver (&DriverEntry->FileName)) {
++          DEBUG ((DEBUG_ERROR, "[STORAGE] START %g\n", &DriverEntry->FileName));
++        }
+         Status = CoreStartImage (DriverEntry->ImageHandle, NULL, NULL);
++        if (IsHoujiStorageDriver (&DriverEntry->FileName)) {
++          DEBUG ((DEBUG_ERROR, "[STORAGE] RETURN %g: %r\n", &DriverEntry->FileName, Status));
++        }
++
++        // ShmBridgeDxeLA can return successfully while failing to install its
++        // protocol. Verify it immediately, before UFSDxe reaches RpmbListener.c.
++        if (CompareGuid (&DriverEntry->FileName, &mHoujiShmBridgeFileGuid)) {
++          VOID  *ShmBridgeProtocol;
++          EFI_STATUS  LocateStatus;
++
++          ShmBridgeProtocol = NULL;
++          LocateStatus = gBS->LocateProtocol (
++                                  &mHoujiShmBridgeProtocolGuid,
++                                  NULL,
++                                  &ShmBridgeProtocol
++                                  );
++          DEBUG ((DEBUG_ERROR, "[STORAGE] SHM START_STATUS: %r LOCATE_STATUS: %r PROTOCOL: %p\n", Status, LocateStatus, ShmBridgeProtocol));
++        }
+ 
+         REPORT_STATUS_CODE_WITH_EXTENDED_DATA (
+           EFI_PROGRESS_CODE,
+diff --git a/MdeModulePkg/Universal/BdsDxe/BdsEntry.c b/MdeModulePkg/Universal/BdsDxe/BdsEntry.c
+--- a/MdeModulePkg/Universal/BdsDxe/BdsEntry.c	2026-12-07 00:53:37.451070874 +0800
++++ b/MdeModulePkg/Universal/BdsDxe/BdsEntry.c	2026-12-07 00:53:37.451102778 +0800
+@@ -717,6 +717,7 @@
+   PERF_CROSSMODULE_END ("DXE");
+   PERF_CROSSMODULE_BEGIN ("BDS");
+   DEBUG ((DEBUG_INFO, "[Bds] Entry...\n"));
++  DEBUG ((DEBUG_INFO, "[HOUJI] BDS reached; continuing immediately\n"));
+   PlatformBootManagerBdsEntry ();             // MU_CHANGE 00076 - Signal start of BDS
+ 
+   //
+diff --git a/MdePkg/Include/AArch64/AsmMacroLib.h b/MdePkg/Include/AArch64/AsmMacroLib.h
+--- a/MdePkg/Include/AArch64/AsmMacroLib.h	2026-12-07 00:53:37.455145338 +0800
++++ b/MdePkg/Include/AArch64/AsmMacroLib.h	2026-12-07 00:53:37.455165352 +0800
+@@ -37,10 +37,10 @@
+   Name:                                           ; \
+   AARCH64_BTI(c)
+ 
+-#define ASM_FUNC(Name)  _ASM_FUNC(ASM_PFX(Name), .text. ## Name)
++#define ASM_FUNC(Name)  _ASM_FUNC(ASM_PFX(Name), .text)
+ 
+ #define ASM_FUNC_ALIGN(Name, Align)  \
+-  _ASM_FUNC_ALIGN(ASM_PFX(Name), .text. ## Name, Align)
++  _ASM_FUNC_ALIGN(ASM_PFX(Name), .text, Align)
+ 
+ #define MOV32(Reg, Val)                             \
+   movz      Reg, ((Val) >> 16) & 0xffff, lsl #16  ; \
+diff --git a/SecurityPkg/Library/AuthVariableLib/AuthService.c b/SecurityPkg/Library/AuthVariableLib/AuthService.c
+--- a/SecurityPkg/Library/AuthVariableLib/AuthService.c	2026-12-07 00:53:37.459512624 +0800
++++ b/SecurityPkg/Library/AuthVariableLib/AuthService.c	2026-12-07 00:53:37.459552971 +0800
+@@ -29,6 +29,7 @@
+ 
+ #include <Protocol/VariablePolicy.h>
+ #include <Library/VariablePolicyLib.h>
++#include <Library/UefiRuntimeLib.h>
+ 
+ #define SHA_DIGEST_SIZE_MAX  SHA512_DIGEST_SIZE
+ 
+@@ -2570,6 +2571,10 @@
+   AUTH_VARIABLE_INFO             OrgVariableInfo;
+   BOOLEAN                        IsDel;
+ 
++  if (EfiAtRuntime ()) {
++    return EFI_WRITE_PROTECTED;
++  }
++
+   ZeroMem (&OrgVariableInfo, sizeof (OrgVariableInfo));
+   FindStatus = mAuthVarLibContextIn->FindVariable (
+                                        VariableName,
+diff --git a/SecurityPkg/Library/AuthVariableLib/AuthVariableLib.inf b/SecurityPkg/Library/AuthVariableLib/AuthVariableLib.inf
+--- a/SecurityPkg/Library/AuthVariableLib/AuthVariableLib.inf	2026-12-07 00:53:37.464468166 +0800
++++ b/SecurityPkg/Library/AuthVariableLib/AuthVariableLib.inf	2026-12-07 00:53:37.464488369 +0800
+@@ -43,6 +43,7 @@
+   BaseCryptLib
+   PlatformSecureLib
+   VariablePolicyLib
++  UefiRuntimeLib
+ 
+ # MU_CHANGE [BEGIN] - TCBZ2506
+ [FeaturePcd]

@@ -1,0 +1,21 @@
+[Defines]
+  INF_VERSION                    = 0x00010005
+  BASE_NAME                      = PaintDxe
+  FILE_GUID                      = 8f3a5c2e-6b4d-4e19-a7c0-3d2e1f0b9a44
+  MODULE_TYPE                    = DXE_DRIVER
+  VERSION_STRING                 = 1.0
+  ENTRY_POINT                    = PaintDxeEntry
+
+[Sources]
+  PaintDxe.c
+
+[Packages]
+  MdePkg/MdePkg.dec
+
+[LibraryClasses]
+  UefiBootServicesTableLib
+  DebugLib
+  UefiDriverEntryPoint
+
+[Depex]
+  gEfiCpuArchProtocolGuid

@@ -1,0 +1,42 @@
+[Defines]
+  INF_VERSION = 0x0001001B
+  BASE_NAME = HoujiGpuPowerDxe
+  FILE_GUID = 6f6e7c11-71a0-4c9f-9f6a-7a7e6c2d2f42
+  MODULE_TYPE = DXE_DRIVER
+  VERSION_STRING = 0.1
+  ENTRY_POINT = HoujiGpuPowerDxeEntry
+[Sources]
+  HoujiGpuPowerDxe.c
+  GpuPower.c
+  GpuCallTrace.c
+  HoujiCpDeviceStub.c
+  vendor/AdrenoFirmware/AdrenoFirmware.c
+  vendor/ArmSmmu4K/ArmSmmu4K.c
+  vendor/ArmSmmu4K/ArmSmmu4KContext.c
+  vendor/ArmSmmu4K/ArmSmmu4KProgram.c
+  vendor/ArmSmmu4K/ArmSmmu4KAudit.c
+[Packages]
+  MdePkg/MdePkg.dec
+  UefiCpuPkg/UefiCpuPkg.dec
+  UniXNUPkg/UniXNUPkg.dec
+  QcomPkg/QcomPkg.dec
+[LibraryClasses]
+  ArmMmuLib
+  BaseLib
+  BaseMemoryLib
+  DebugLib
+  DevicePathLib
+  DxeServicesTableLib
+  HobLib
+  IoLib
+  MemoryAllocationLib
+  PrintLib
+  SerialPortLib
+  UefiBootServicesTableLib
+  UefiDriverEntryPoint
+  UefiLib
+  UefiRuntimeServicesTableLib
+[Protocols]
+  gEfiClockProtocolGuid
+[Depex]
+  gEfiClockProtocolGuid

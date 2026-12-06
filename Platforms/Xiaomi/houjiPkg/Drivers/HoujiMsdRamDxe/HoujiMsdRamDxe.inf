@@ -1,0 +1,39 @@
+## @file
+#  RAM-backed USB mass storage device for houji bring-up.
+#  SPDX-License-Identifier: BSD-2-Clause-Patent
+##
+
+[Defines]
+  INF_VERSION                    = 0x0001001B
+  BASE_NAME                      = HoujiMsdRamDxe
+  FILE_GUID                      = 4E2A77C1-0D5E-4B33-8C14-6AB0F39D2517
+  MODULE_TYPE                    = DXE_DRIVER
+  VERSION_STRING                 = 1.0
+  ENTRY_POINT                    = HoujiMsdRamDxeEntry
+
+[Sources]
+  HoujiMsdRamDxe.c
+
+[Packages]
+  MdePkg/MdePkg.dec
+  UniXNUPkg/UniXNUPkg.dec
+  QcomPkg/QcomPkg.dec
+
+[LibraryClasses]
+  BaseLib
+  BaseMemoryLib
+  CacheMaintenanceLib
+  DebugLib
+  DxeServicesTableLib
+  MemoryAllocationLib
+  UefiBootServicesTableLib
+  UefiDriverEntryPoint
+
+[Protocols]
+  gEfiBlockIoProtocolGuid           ## PRODUCES
+  gEfiDevicePathProtocolGuid        ## PRODUCES
+  gEfiUsbMsdProtocolGuid            ## CONSUMES
+  gUniXNURamImageProtocolGuid       ## PRODUCES
+
+[Depex]
+  gEfiUsbMsdProtocolGuid

@@ -1,0 +1,43 @@
+[Defines]
+  INF_VERSION = 0x0001001B
+  BASE_NAME = HoujiInitrdDxe
+  FILE_GUID = 4fbc919a-7215-45e9-8cb0-00f3c9c55b29
+  MODULE_TYPE = DXE_DRIVER
+  VERSION_STRING = 0.1
+  ENTRY_POINT = HoujiInitrdDxeEntry
+[Sources]
+  HoujiInitrdDxe.c
+  PayloadIdentity.h
+  Sdk/C/LzmaDec.c
+  WifiPcie.c
+  WifiPciePolicy.h
+  WifiPcieSnapshot.h
+  WifiPciePhy.h
+  WifiPowerCache.h
+  WifiPcieCesta.h
+  WifiPcieReport.h
+  WifiPcieEncoding.h
+  WifiPcieStock.h
+  WifiPcieStockConfig.h
+  WifiPcieBandwidth.h
+  WifiClockMeasure.h
+[Packages]
+  MdePkg/MdePkg.dec
+  SiliciumPkg/SiliciumPkg.dec
+  QcomPkg/QcomPkg.dec
+[LibraryClasses]
+  BaseLib
+  BaseMemoryLib
+  DebugLib
+  DxeServicesTableLib
+  IoLib
+  UefiBootServicesTableLib
+  UefiDriverEntryPoint
+[Protocols]
+  gEfiBlockIoProtocolGuid
+  gEfiDevicePathProtocolGuid
+  gEfiGraphicsOutputProtocolGuid
+  gEfiRuntimeArchProtocolGuid
+  gEfiClockProtocolGuid
+[Depex]
+  gEfiRuntimeArchProtocolGuid
